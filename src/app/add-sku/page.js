@@ -5,11 +5,12 @@ export default function AdminAddFoodDish() {
   const [hotels, setHotels] = useState([]);
   const [searchHotelQuery, setSearchHotelQuery] = useState('');
   
-  // Separate states for Hotels and Foods with direct Cloudinary image persistence
+  // Separate states for Hotels and Foods with direct Cloudinary image & direct URL persistence
   const [hotelFormData, setHotelFormData] = useState({
     hotelNameInput: '',
     hotelCity: 'Shivamogga',
     hotelImage: '',
+    hotelImageUrl: '',
     hotelLocation: '',
     manualLat: '13.9299',
     manualLng: '75.5681',
@@ -24,6 +25,7 @@ export default function AdminAddFoodDish() {
     price: '',
     customPrice: '',
     image: '',
+    imageUrl: '',
     rating: '4.8'
   });
 
@@ -86,24 +88,24 @@ export default function AdminAddFoodDish() {
   };
 
   const handleFoodImageChange = async (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
     if (file) {
       setUploadingFood(true);
       const secureUrl = await uploadDirectToCloudinary(file);
       if (secureUrl) {
-        setFoodFormData(prev => ({ ...prev, image: secureUrl }));
+        setFoodFormData(prev => ({ ...prev, image: secureUrl, imageUrl: secureUrl }));
       }
       setUploadingFood(false);
     }
   };
 
   const handleHotelImageChange = async (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
     if (file) {
       setUploadingHotel(true);
       const secureUrl = await uploadDirectToCloudinary(file);
       if (secureUrl) {
-        setHotelFormData(prev => ({ ...prev, hotelImage: secureUrl }));
+        setHotelFormData(prev => ({ ...prev, hotelImage: secureUrl, hotelImageUrl: secureUrl }));
       }
       setUploadingHotel(false);
     }
@@ -144,9 +146,15 @@ export default function AdminAddFoodDish() {
     e.preventDefault();
     const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://food-cgs4.onrender.com';
     const newHotelName = hotelFormData.hotelNameInput.trim();
+    const resolvedHotelLogo = (hotelFormData.hotelImage || hotelFormData.hotelImageUrl || '').trim();
 
     if (!newHotelName) {
       setMessage('❌ Please enter a valid hotel name.');
+      return;
+    }
+
+    if (!resolvedHotelLogo) {
+      setMessage('❌ Please upload a hotel logo or enter a valid direct image URL.');
       return;
     }
 
@@ -163,8 +171,8 @@ export default function AdminAddFoodDish() {
           city: hotelFormData.hotelCity.trim() || 'Shivamogga',
           lat: parseFloat(hotelFormData.manualLat) || 13.9299,
           lng: parseFloat(hotelFormData.manualLng) || 75.5681,
-          image: hotelFormData.hotelImage,
-          hotelImage: hotelFormData.hotelImage,
+          image: resolvedHotelLogo,
+          hotelImage: resolvedHotelLogo,
           isManuallyOpen: hotelFormData.isManuallyOpen
         })
       });
@@ -178,6 +186,7 @@ export default function AdminAddFoodDish() {
           hotelNameInput: '',
           hotelCity: 'Shivamogga',
           hotelImage: '',
+          hotelImageUrl: '',
           hotelLocation: '',
           manualLat: '13.9299',
           manualLng: '75.5681',
@@ -203,6 +212,13 @@ export default function AdminAddFoodDish() {
 
     if (!foodFormData.hotelId) {
       setMessage('❌ Please select a partner hotel for this dish.');
+      setTimeout(() => setMessage(''), 3000);
+      return;
+    }
+
+    const resolvedFoodImage = (foodFormData.image || foodFormData.imageUrl || '').trim();
+    if (!resolvedFoodImage) {
+      setMessage('❌ Please upload a food dish image or enter a valid direct image URL.');
       setTimeout(() => setMessage(''), 3000);
       return;
     }
@@ -237,7 +253,7 @@ export default function AdminAddFoodDish() {
         Customerprice: finalPriceVal, // Auto-satisfied to prevent backend 500 error
         customerPrice: finalPriceVal,
         sellingPrice: finalPriceVal,
-        image: foodFormData.image,
+        image: resolvedFoodImage,
         rating: Number(foodFormData.rating) || 4.8,
         isAvailable: true
       };
@@ -262,6 +278,7 @@ export default function AdminAddFoodDish() {
           price: '',
           customPrice: '',
           image: '',
+          imageUrl: '',
           rating: '4.8'
         });
         loadData();
@@ -284,6 +301,9 @@ export default function AdminAddFoodDish() {
     if (!q) return true;
     return hName.toLowerCase().includes(q) || hCity.toLowerCase().includes(q);
   });
+
+  const previewHotelImage = (hotelFormData.hotelImage || hotelFormData.hotelImageUrl || '').trim();
+  const previewFoodImage = (foodFormData.image || foodFormData.imageUrl || '').trim();
 
   return (
     <main className="space-y-6 pb-12 max-w-2xl mx-auto">
@@ -346,7 +366,7 @@ export default function AdminAddFoodDish() {
       {/* Header Banner */}
       <div className="bg-white border border-orange-100 p-4 rounded-3xl shadow-sm space-y-1">
         <h1 className="text-sm font-black text-slate-950">Admin Management Console</h1>
-        <p className="text-[11px] text-slate-500">Manage partner hotels, map coordinates, menu dishes, and customer prices securely with Cloudinary image uploads.</p>
+        <p className="text-[11px] text-slate-500">Manage partner hotels, map coordinates, menu dishes, and customer prices securely with Cloudinary image uploads or direct image links.</p>
       </div>
 
       {message && (
@@ -359,7 +379,7 @@ export default function AdminAddFoodDish() {
       <section className="bg-white border border-orange-200 p-5 rounded-3xl shadow-sm space-y-4">
         <div className="border-b border-orange-100 pb-3">
           <h2 className="text-xs font-black text-slate-950 uppercase tracking-wider">🏨 Step 1: Add New Hotel / Restaurant</h2>
-          <p className="text-[10px] text-slate-500">Register a new partner restaurant with exact GPS coordinates and Cloudinary hotel logo.</p>
+          <p className="text-[10px] text-slate-500">Register a new partner restaurant with exact GPS coordinates and Cloudinary upload or direct image URL.</p>
         </div>
 
         <form onSubmit={handleHotelSubmit} className="space-y-3">
@@ -432,26 +452,36 @@ export default function AdminAddFoodDish() {
             </div>
           </div>
 
-          <div className="space-y-1">
-            <label className="text-[10px] font-bold text-slate-700 uppercase">Hotel Logo / Image Upload *</label>
+          <div className="space-y-2">
+            <label className="text-[10px] font-bold text-slate-700 uppercase">Hotel Logo Upload or Direct Image Link *</label>
             <input 
               type="file" 
               accept="image/*"
               onChange={handleHotelImageChange}
               className="w-full bg-orange-50/40 border border-orange-200 text-slate-600 text-xs rounded-xl p-2 file:mr-4 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-[10px] file:font-bold file:bg-orange-500 file:text-white cursor-pointer"
-              required
+            />
+            <input
+              type="url"
+              placeholder="Or paste direct image URL (https://...)"
+              value={hotelFormData.hotelImageUrl}
+              onChange={(e) => {
+                const val = e.target.value;
+                setHotelFormData(prev => ({ ...prev, hotelImageUrl: val, hotelImage: val }));
+              }}
+              className="w-full bg-orange-50/40 border border-orange-200 text-slate-900 text-xs rounded-xl p-2.5 focus:outline-none focus:border-orange-500"
             />
             {uploadingHotel && <p className="text-[10px] text-orange-600 font-bold animate-pulse">Uploading hotel image to Cloudinary...</p>}
-            {hotelFormData.hotelImage && (
+            {previewHotelImage && (
               <div className="w-full h-24 rounded-xl overflow-hidden border border-orange-200 mt-2">
-                <img src={hotelFormData.hotelImage} alt="Hotel Preview" className="w-full h-full object-cover" />
+                <img src={previewHotelImage} alt="Hotel Preview" className="w-full h-full object-cover" />
               </div>
             )}
           </div>
 
           <button 
             type="submit"
-            className="w-full bg-slate-900 hover:bg-slate-950 text-white text-xs font-black py-3 rounded-xl shadow transition active:scale-95 cursor-pointer mt-2"
+            disabled={uploadingHotel}
+            className="w-full bg-slate-900 hover:bg-slate-950 disabled:opacity-60 text-white text-xs font-black py-3 rounded-xl shadow transition active:scale-95 cursor-pointer mt-2"
           >
             + Register New Hotel 🏨
           </button>
@@ -463,7 +493,7 @@ export default function AdminAddFoodDish() {
         <div className="border-b border-orange-100 pb-3 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
           <div>
             <h2 className="text-xs font-black text-slate-950 uppercase tracking-wider">🍽️ Step 2: Add Food Dish & Customer Price</h2>
-            <p className="text-[10px] text-slate-500">Assign menu items with Cloudinary image upload and custom customer pricing.</p>
+            <p className="text-[10px] text-slate-500">Assign menu items with Cloudinary image upload or direct image URL and custom customer pricing.</p>
           </div>
           {/* Hotel Search Button & Input */}
           <div className="w-full sm:w-auto relative">
@@ -577,26 +607,36 @@ export default function AdminAddFoodDish() {
             </div>
           </div>
 
-          <div className="space-y-1">
-            <label className="text-[10px] font-black text-slate-700 uppercase">Food Dish Image Upload *</label>
+          <div className="space-y-2">
+            <label className="text-[10px] font-black text-slate-700 uppercase">Food Dish Image Upload or Direct Image Link *</label>
             <input 
               type="file" 
               accept="image/*"
               onChange={handleFoodImageChange}
               className="w-full bg-orange-50/40 border border-orange-200 text-slate-600 text-xs rounded-xl p-2 file:mr-4 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-[10px] file:font-bold file:bg-orange-500 file:text-white cursor-pointer"
-              required
+            />
+            <input
+              type="url"
+              placeholder="Or paste direct image URL (https://...)"
+              value={foodFormData.imageUrl}
+              onChange={(e) => {
+                const val = e.target.value;
+                setFoodFormData(prev => ({ ...prev, imageUrl: val, image: val }));
+              }}
+              className="w-full bg-orange-50/40 border border-orange-200 text-slate-900 text-xs rounded-xl p-2.5 focus:outline-none focus:border-orange-500"
             />
             {uploadingFood && <p className="text-[10px] text-orange-600 font-bold animate-pulse">Uploading food image to Cloudinary...</p>}
-            {foodFormData.image && (
+            {previewFoodImage && (
               <div className="w-full h-24 rounded-xl overflow-hidden border border-orange-200 mt-2">
-                <img src={foodFormData.image} alt="Food Preview" className="w-full h-full object-cover" />
+                <img src={previewFoodImage} alt="Food Preview" className="w-full h-full object-cover" />
               </div>
             )}
           </div>
 
           <button 
             type="submit"
-            className="w-full bg-gradient-to-r from-red-500 to-orange-500 hover:from-red-600 hover:to-orange-600 text-white text-xs font-black py-3.5 rounded-xl shadow-lg transition active:scale-95 cursor-pointer mt-2"
+            disabled={uploadingFood}
+            className="w-full bg-gradient-to-r from-red-500 to-orange-500 hover:from-red-600 hover:to-orange-600 disabled:opacity-60 text-white text-xs font-black py-3.5 rounded-xl shadow-lg transition active:scale-95 cursor-pointer mt-2"
           >
             + Save Food Dish & Customer Price ⚡
           </button>
